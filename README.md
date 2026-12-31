@@ -4,31 +4,39 @@ Team 9924. Uses the rebuilt command/subsystem/IO structure and AdvantageKit logg
 
 Pete sets the roboRIO 2 brownout threshold to `5.0 V` at robot-program startup.
 
+## Student exercise
+
+Fork this repository, clone your fork, and open the folder containing `build.gradle`. The Xbox controller on USB 0 already drives and turns. Mechanism controls start unassigned. Autonomous commands are still active when selected.
+
+Search for `STUDENT TODO` in VS Code.
+
+1. In [RobotContainer.java](src/main/java/frc/robot/RobotContainer.java), complete `rollerRequest()` and `indexerOnlyRequest()`. Try typing `driverController.` to see the available inputs.
+2. In `configureButtonBindings()`, bind shooter stop first, then add the presets, vision and pivot controls. Keep `.and(teleop)` on each binding. Replace each blank below with your choices.
+3. In [TankDriveConstants.java](src/main/java/frc/robot/constants/drive/TankDriveConstants.java), choose a `TELEOP_DRIVE_SCALE` above 0 and at most 1. Compare two settings in simulation and leave a comment explaining your choice. This scales the voltage for driving and turning. Actual travel speed depends on the robot and load.
+
+| Xbox control | Action |
+| --- | --- |
+| Left Y / right X | Drive / turn (already wired) |
+| ___ / ___ | Hold to run intake and indexer forward / reverse |
+| ___ / ___ | Hold to run indexer alone forward / reverse |
+| ___ | Stop shooter |
+| ___ / ___ | Start shooter at 50% / 75% of geared free speed |
+| ___ | Hold for vision shooter |
+| ___ / ___ / ___ | Pivot to stow (+90°) / deploy (−60°) / intermediate (+15°) |
+
+Run `./gradlew test` and `./gradlew simulateJava` (Windows uses `.\gradlew.bat`). The tests pass even with blank bindings. In simulated teleop, check each row and verify what happens on release. Rollers should stop, equal opposing inputs should cancel, and presets should stay active until replaced or disabled. Confirm the stop button ends either shooter preset. At full forward, both values in `/AdvantageKit/RealOutputs/TankDrive/CommandedVolts` should equal 12 times your scale. Commit your code and completed table to your fork.
+
 ## Match logs
 
 At startup, the robot records AdvantageKit `.wpilog` files to writable USB storage at `/U/logs`, or falls back to `/home/lvuser/logs` onboard when USB is missing or unwritable. Logs include Driver Station match information, controller inputs, and mechanism telemetry. AdvantageScope can open these files. The selected directory is published at `/AdvantageKit/RealOutputs/Logging/Directory` and recorded in log metadata as `LogDirectory`.
 
 Storage selection happens at program startup; restart the robot program after inserting or replacing USB storage. Monitor onboard free space and download logs regularly. This does not switch destinations during a run if USB is unplugged or fills up.
 
-Xbox USB 0 controls:
+## Vision shooter
 
-| Control | Action |
-| --- | --- |
-| Left Y / right X | Arcade drive / turn |
-| RT / LT | Intake and indexer forward / reverse, proportional up to 6 V |
-| RB / LB | Indexer-only forward / reverse at 6 V |
-| A | Shooter PID at 50% geared free speed (about 2401 wheel RPM) |
-| X | Shooter PID at 75% geared free speed (about 3602 wheel RPM) |
-| B | Shooter 0 V |
-| Y (hold) | Set shooter speed from the visible hub AprilTag distance |
-| POV Down / Up | Pivot stow +0.25 rotations (+90 degrees) / deploy -1/6 rotations (-60 degrees) |
-| POV Right | Pivot +1/24 rotations (+15 degrees), tunable intermediate preset |
+The vision shooter does not move the drivetrain, hood, intake, or indexer. The driver retains full control of Pete while it runs. The PhotonVision integration must provide `HubVisionIO` observations containing a 2026 hub-tag ID, robot-center-to-tag distance, pose ambiguity, and FPGA capture timestamp. Until that adapter is installed, `RobotContainer` uses the disconnected adapter and the vision command keeps the shooter stopped.
 
-A/X shooter presets and pivot presets remain active after button release. Y vision control and roller controls stop on release; opposing controls cancel. Disable stops all mechanisms.
-
-The Y-button vision shooter does not move the drivetrain, hood, intake, or indexer. The driver retains full control of Pete while it runs. The PhotonVision integration must provide `HubVisionIO` observations containing a 2026 hub-tag ID, robot-center-to-tag distance, pose ambiguity, and FPGA capture timestamp. Until that adapter is installed, `RobotContainer` uses the disconnected adapter and Y safely keeps the shooter stopped.
-
-The close, middle, and far calibration points are `/TunableNumbers/Vision/DistanceShooter/{CloseDistanceMeters,CloseRps,MiddleDistanceMeters,MiddleRps,FarDistanceMeters,FarRps}`. On first use they default to `0`, intentionally disabling Y until three successful shots are measured on Pete. Distances must be positive and strictly increasing; speeds must be positive and no greater than the geared free speed. The controller interpolates only between those points and stops the shooter outside the tested range. It holds the last valid speed for `/TunableNumbers/Vision/DistanceShooter/LostTargetHoldSeconds` during a brief dropped camera frame, then stops. Observation age and ambiguity limits are tunable in the same group.
+The close, middle, and far calibration points are `/TunableNumbers/Vision/DistanceShooter/{CloseDistanceMeters,CloseRps,MiddleDistanceMeters,MiddleRps,FarDistanceMeters,FarRps}`. On first use they default to `0`, intentionally disabling vision shooting until three successful shots are measured on Pete. Distances must be positive and strictly increasing; speeds must be positive and no greater than the geared free speed. The controller interpolates only between those points and stops the shooter outside the tested range. It holds the last valid speed for `/TunableNumbers/Vision/DistanceShooter/LostTargetHoldSeconds` during a brief dropped camera frame, then stops. Observation age and ambiguity limits are tunable in the same group.
 
 The AprilTag camera measures the calibration distances. At each successful close, middle, or far shooting position, disable Pete with a valid hub tag visible and set the matching `/TunableNumbers/Vision/DistanceShooter/Capture{Close,Middle,Far}Distance` request to `true`. Pete copies the current `HubVisionIO` distance into that point and returns the request to `false`; no tape measurement is required. Confirm `/AdvantageKit/RealOutputs/DistanceShooter/CalibrationCaptureStatus` reports the expected `CAPTURED_CLOSE`, `CAPTURED_MIDDLE`, or `CAPTURED_FAR`, then enter the successful RPS for that point.
 
@@ -42,15 +50,15 @@ Autonomous routines are loaded from `src/main/deploy/pathplanner/autos` through 
 
 Path following uses `/TunableNumbers/Drive/Auto/{kS,kV,kA,kP}`. The initial values are model estimates and must be checked with the robot safely raised before running on the field. PathPlanner robot mass, moment of inertia, footprint, and maximum speed are also preliminary; the known 3-inch wheel diameter, 4:1 reduction, and 9.414-inch track width are configured.
 
-SPARK MAX wiring: drive CAN 1/2, indexer 3, pivot 5, intake 6, shooter 7. CAN 4 is unused. PhotonVision hardware and the `HubVisionIO` adapter still require integration before the Y-button vision shooter can run.
+SPARK MAX wiring: drive CAN 1/2, indexer 3, pivot 5, intake 6, shooter 7. CAN 4 is unused. PhotonVision hardware and the `HubVisionIO` adapter still require integration before the vision shooter can run.
 
 Gear ratios in `MechanismConstants` use motor rotations per mechanism rotation: shooter 26:22, pivot 171:22. Drive reduction is 4:1 in `TankDriveConstants`. Separate intake/indexer reductions remain unmeasured; their telemetry uses motor rotations/RPM.
 
-Tune P/I/D and feedforward under `/TunableNumbers/Shooter/Gains` and `/TunableNumbers/Pivot/Gains`. Both use the rebuilt project's `LoggedTunableNumber` and `ifChanged` gain-update pattern. Real closed-loop control uses SPARK MAX onboard PID/MAXMotion; gains are not the former software voltage PID gains. Shooter control/telemetry and gains use rotations/second (RPS), matching the rebuilt IO. Shooter presets remain at `/TunableNumbers/Shooter/Presets/A_Rps` for the A button and autonomous `Shoot`/`SpinUpShooter` commands and `/TunableNumbers/Shooter/Presets/X_Rps` for the X button. Pivot P starts at `10/12` in controller output units per rotation. These are preliminary settings, not hardware tuning. Pivot output is capped at 25% duty (3 V at 12 V).
+Tune P/I/D and feedforward under `/TunableNumbers/Shooter/Gains` and `/TunableNumbers/Pivot/Gains`. Both use the rebuilt project's `LoggedTunableNumber` and `ifChanged` gain-update pattern. Real closed-loop control uses SPARK MAX onboard PID/MAXMotion; gains are not the former software voltage PID gains. Shooter control/telemetry and gains use rotations/second (RPS), matching the rebuilt IO. Shooter presets remain at `/TunableNumbers/Shooter/Presets/A_Rps` for the lower preset and autonomous `Shoot`/`SpinUpShooter` commands and `/TunableNumbers/Shooter/Presets/X_Rps` for the higher preset. Pivot P starts at `10/12` in controller output units per rotation. These are preliminary settings, not hardware tuning. Pivot output is capped at 25% duty (3 V at 12 V).
 
 The pivot motion limits `/TunableNumbers/Pivot/Gains/kMaxVelo` and `/TunableNumbers/Pivot/Gains/kMaxAccel` and gravity compensation `/TunableNumbers/Pivot/Gains/kG` are persistent NetworkTables values. Changes made in AdvantageScope survive robot-program restarts, code deployments, roboRIO reboots, and power cycles. Their code defaults are used only when no saved value exists.
 
-D-pad Right uses separate persistent motion limits at `/TunableNumbers/Pivot/Agitate/kMaxVelo` and `/TunableNumbers/Pivot/Agitate/kMaxAccel`, defaulting to `0.25` rotations/second and `0.5` rotations/second squared. The normal profile and agitation profile are configured in separate SPARK closed-loop slots, so changing positions selects a slot without reconfiguring the motor controller during the transition. Interruption or disable returns the command to the normal pivot profile.
+The intermediate pivot preset uses separate persistent motion limits at `/TunableNumbers/Pivot/Agitate/kMaxVelo` and `/TunableNumbers/Pivot/Agitate/kMaxAccel`, defaulting to `0.25` rotations/second and `0.5` rotations/second squared. The normal profile and agitation profile are configured in separate SPARK closed-loop slots, so changing positions selects a slot without reconfiguring the motor controller during the transition. Interruption or disable returns the command to the normal pivot profile.
 
 Pivot angle zero is horizontal. `/TunableNumbers/Pivot/Gains/kG` is the cosine gravity compensation voltage: zero contribution at +90 degrees, maximum at 0 degrees. Positive compensation commands increasing angle toward the stowed position. The pivot motor inversion is false (reversed from its previous true configuration). `kG` starts at 0 until hardware tuning. `HorizontalRotations` is no longer used. The pivot simulation does not model physical gravity.
 

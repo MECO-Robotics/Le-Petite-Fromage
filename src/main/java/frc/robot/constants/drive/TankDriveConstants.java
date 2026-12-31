@@ -8,6 +8,16 @@ public final class TankDriveConstants {
   public static final boolean RIGHT_INVERTED = true;
   public static final int DRIVER_CONTROLLER_PORT = 0;
   public static final double DEADBAND = 0.02;
+
+  // STUDENT TODO 3 - How fast should the robot drive and turn?
+  // Change only the number after the equals sign on the TELEOP_DRIVE_SCALE line.
+  // Use a decimal above 0.0 and no higher than 1.0. Keep the semicolon.
+  // At full stick, 0.5 gives the motors half the available voltage. 1.0 gives all of it.
+  // Half the voltage doesn't guarantee exactly half the speed.
+  // Try two numbers in the simulator. Can you turn and stop where you want to?
+  // Finish this comment: I chose ___ because ___.
+  public static final double TELEOP_DRIVE_SCALE = 1.0;
+
   public static final double MAX_VOLTS = 12.0;
   // Owner-reported MAXPlanetary 4:1 gearbox, with 22T output driving 22T wheel sprockets.
   public static final double SIM_GEAR_RATIO = 4.0;

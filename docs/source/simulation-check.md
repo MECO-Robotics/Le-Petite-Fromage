@@ -9,3 +9,5 @@ Install `scripts/sim-check-requirements.txt` into a Python environment, then run
 The checker uses localhost NT4 on port 5810 and HAL WebSockets on port 3300. Run only one simulated Driver Station controller at a time.
 
 The drive voltage topic is `/AdvantageKit/RealOutputs/TankDrive/CommandedVolts`. Wheel feedback is under `/AdvantageKit/TankDrive/`. Simulation dimensions and field boundaries are estimates.
+
+When changing `TELEOP_DRIVE_SCALE`, pass the same value to the drive checker, for example `python3 scripts/check-sim-networktables.py --drive-scale 0.5`. The separate `check-sim-mechanisms.py` script assumes the original button map. Check your own bindings manually using the README table.

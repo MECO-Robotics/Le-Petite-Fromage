@@ -5,6 +5,7 @@ Requires scripts/sim-check-requirements.txt. Controls only localhost HAL simulat
 observes outputs through an independent NT4 client. Always disables on exit.
 """
 
+import argparse
 import json
 import math
 from pathlib import Path
@@ -16,6 +17,11 @@ import websocket
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--drive-scale", type=float, default=1.0, help="Expected TELEOP_DRIVE_SCALE")
+    scale = parser.parse_args().drive_scale
+    if not 0 < scale <= 1:
+        parser.error("--drive-scale must be above 0 and at most 1")
     nt = ntcore.NetworkTableInstance.create()
     nt.setServer("127.0.0.1")
     nt.startClient4("16th-note-live-check")
@@ -74,6 +80,7 @@ def main():
                 ">ds": True, ">new_data": True,
             })
             time.sleep(0.02)
+        expected = [volts * scale for volts in expected]
         actual = snapshot()
         checks = {
             "connected": nt.isConnected(),

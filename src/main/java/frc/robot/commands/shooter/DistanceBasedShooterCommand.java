@@ -7,7 +7,10 @@ import frc.robot.subsystems.vision.HubVision;
 import java.util.function.DoubleSupplier;
 import org.littletonrobotics.junction.Logger;
 
-/** Runs the flywheel from a measured three-point distance calibration while Y is held. */
+/**
+ * Runs the flywheel from a measured three-point distance calibration while the assigned button is
+ * held.
+ */
 public final class DistanceBasedShooterCommand extends Command {
   private final Flywheel shooter;
   private final HubVision vision;

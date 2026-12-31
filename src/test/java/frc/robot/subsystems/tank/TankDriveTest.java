@@ -6,6 +6,7 @@ import edu.wpi.first.hal.HAL;
 import edu.wpi.first.wpilibj.simulation.DriverStationSim;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
+import frc.robot.constants.drive.TankDriveConstants;
 import frc.robot.sim.tank.TankDriveIOSim;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -67,6 +68,9 @@ class TankDriveTest {
 
   @Test
   void xboxArcadeControlsAndModeTransitions() {
+    double fullStickVolts = 12 * TankDriveConstants.TELEOP_DRIVE_SCALE;
+    assertTrue(
+        fullStickVolts > 0 && fullStickVolts <= 12, "Choose a drive scale above 0 and at most 1");
     var controllerSim = new edu.wpi.first.wpilibj.simulation.GenericHIDSim(0);
     controllerSim.setAxisCount(6);
     controllerSim.setButtonCount(14);
@@ -79,26 +83,26 @@ class TankDriveTest {
       controllerSim.setRawAxis(1, -1);
       controllerSim.notifyNewData();
       command.execute();
-      assertEquals(12, io.left);
-      assertEquals(12, io.right);
+      assertEquals(fullStickVolts, io.left);
+      assertEquals(fullStickVolts, io.right);
 
       controllerSim.setRawAxis(1, 1);
       controllerSim.notifyNewData();
       command.execute();
-      assertEquals(-12, io.left);
-      assertEquals(-12, io.right);
+      assertEquals(-fullStickVolts, io.left);
+      assertEquals(-fullStickVolts, io.right);
       controllerSim.setRawAxis(1, 0);
       controllerSim.setRawAxis(4, 1);
       controllerSim.notifyNewData();
       command.execute();
-      assertEquals(12, io.left);
-      assertEquals(-12, io.right);
+      assertEquals(fullStickVolts, io.left);
+      assertEquals(-fullStickVolts, io.right);
 
       controllerSim.setRawAxis(4, -1);
       controllerSim.notifyNewData();
       command.execute();
-      assertEquals(-12, io.left);
-      assertEquals(12, io.right);
+      assertEquals(-fullStickVolts, io.left);
+      assertEquals(fullStickVolts, io.right);
       controllerSim.setRawAxis(4, 0.01);
       controllerSim.notifyNewData();
       command.execute();
@@ -152,15 +156,18 @@ class TankDriveTest {
 
   @Test
   void manualArcadeMixesAndSquaresInputs() {
+    double fullStickVolts = 12 * TankDriveConstants.TELEOP_DRIVE_SCALE;
+    assertTrue(
+        fullStickVolts > 0 && fullStickVolts <= 12, "Choose a drive scale above 0 and at most 1");
     drive.arcadeDriveManual(1, 1);
     assertEquals(0, io.left);
-    assertEquals(12, io.right);
+    assertEquals(fullStickVolts, io.right);
     drive.arcadeDriveManual(-1, 0);
-    assertEquals(-12, io.left);
-    assertEquals(-12, io.right);
+    assertEquals(-fullStickVolts, io.left);
+    assertEquals(-fullStickVolts, io.right);
     drive.arcadeDriveManual(0.51, 0);
-    assertEquals(3, io.left, 1e-9);
-    assertEquals(3, io.right, 1e-9);
+    assertEquals(fullStickVolts / 4, io.left, 1e-9);
+    assertEquals(fullStickVolts / 4, io.right, 1e-9);
   }
 
   @Test

@@ -132,8 +132,9 @@ public final class TankDrive extends SubsystemBase {
   /** Driver arcade inputs: forward and counterclockwise turn, with deadband and squaring. */
   public void arcadeDriveManual(double forward, double turn) {
     var speeds = DifferentialDrive.arcadeDriveIK(deadband(forward), deadband(turn), true);
-    setVoltage(
-        speeds.left * TankDriveConstants.MAX_VOLTS, speeds.right * TankDriveConstants.MAX_VOLTS);
+    double manualVolts =
+        TankDriveConstants.MAX_VOLTS * MathUtil.clamp(TankDriveConstants.TELEOP_DRIVE_SCALE, 0, 1);
+    setVoltage(speeds.left * manualVolts, speeds.right * manualVolts);
   }
 
   /**
