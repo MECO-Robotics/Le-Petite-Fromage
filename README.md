@@ -11,7 +11,7 @@ Fork this repository, clone your fork, and open the folder containing `build.gra
 Search for `STUDENT TODO` in VS Code.
 
 1. In [RobotContainer.java](src/main/java/frc/robot/RobotContainer.java), complete `rollerRequest()` and `indexerOnlyRequest()`. Try typing `driverController.` to see the available inputs.
-2. In `configureButtonBindings()`, bind shooter stop first, then add the presets, vision and pivot controls. Keep `.and(teleop)` on each binding. Replace each blank below with your choices.
+2. In `configureButtonBindings()`, bind shooter stop first, then add both shooter speeds and the pivot controls. Keep `.and(teleop)` on each binding. Replace each blank below with your choices.
 3. In [TankDriveConstants.java](src/main/java/frc/robot/constants/drive/TankDriveConstants.java), choose a `TELEOP_DRIVE_SCALE` above 0 and at most 1. Compare two settings in simulation and leave a comment explaining your choice. This scales the voltage for driving and turning. Actual travel speed depends on the robot and load.
 
 | Xbox control | Action |
@@ -21,7 +21,6 @@ Search for `STUDENT TODO` in VS Code.
 | ___ / ___ | Hold to run indexer alone forward / reverse |
 | ___ | Stop shooter |
 | ___ / ___ | Start shooter at 50% / 75% of geared free speed |
-| ___ | Hold for vision shooter |
 | ___ / ___ / ___ | Pivot to stow (+90°) / deploy (−60°) / intermediate (+15°) |
 
 Run `./gradlew test` and `./gradlew simulateJava` (Windows uses `.\gradlew.bat`). The tests pass even with blank bindings. In simulated teleop, check each row and verify what happens on release. Rollers should stop, equal opposing inputs should cancel, and presets should stay active until replaced or disabled. Confirm the stop button ends either shooter preset. At full forward, both values in `/AdvantageKit/RealOutputs/TankDrive/CommandedVolts` should equal 12 times your scale. Commit your code and completed table to your fork.
@@ -32,15 +31,7 @@ At startup, the robot records AdvantageKit `.wpilog` files to writable USB stora
 
 Storage selection happens at program startup; restart the robot program after inserting or replacing USB storage. Monitor onboard free space and download logs regularly. This does not switch destinations during a run if USB is unplugged or fills up.
 
-## Vision shooter
-
-The vision shooter does not move the drivetrain, hood, intake, or indexer. The driver retains full control of Pete while it runs. The PhotonVision integration must provide `HubVisionIO` observations containing a 2026 hub-tag ID, robot-center-to-tag distance, pose ambiguity, and FPGA capture timestamp. Until that adapter is installed, `RobotContainer` uses the disconnected adapter and the vision command keeps the shooter stopped.
-
-The close, middle, and far calibration points are `/TunableNumbers/Vision/DistanceShooter/{CloseDistanceMeters,CloseRps,MiddleDistanceMeters,MiddleRps,FarDistanceMeters,FarRps}`. On first use they default to `0`, intentionally disabling vision shooting until three successful shots are measured on Pete. Distances must be positive and strictly increasing; speeds must be positive and no greater than the geared free speed. The controller interpolates only between those points and stops the shooter outside the tested range. It holds the last valid speed for `/TunableNumbers/Vision/DistanceShooter/LostTargetHoldSeconds` during a brief dropped camera frame, then stops. Observation age and ambiguity limits are tunable in the same group.
-
-The AprilTag camera measures the calibration distances. At each successful close, middle, or far shooting position, disable Pete with a valid hub tag visible and set the matching `/TunableNumbers/Vision/DistanceShooter/Capture{Close,Middle,Far}Distance` request to `true`. Pete copies the current `HubVisionIO` distance into that point and returns the request to `false`; no tape measurement is required. Confirm `/AdvantageKit/RealOutputs/DistanceShooter/CalibrationCaptureStatus` reports the expected `CAPTURED_CLOSE`, `CAPTURED_MIDDLE`, or `CAPTURED_FAR`, then enter the successful RPS for that point.
-
-After capturing all three distances and entering their RPS values, set `/TunableNumbers/Vision/DistanceShooter/SaveCalibration` to `true` while Pete is disabled. Pete validates and writes the table to WPILib Preferences, then returns the save request to `false`. Confirm `/AdvantageKit/RealOutputs/DistanceShooter/CalibrationSaveStatus` reads `SAVED` before rebooting. The table persists across robot-code restarts, redeploys, and roboRIO reboots. Invalid calibration and save attempts while enabled are rejected. Only the six distance/RPS calibration values are stored by this action; the observation and dropped-frame settings continue to use their code defaults.
+## Autonomous routines
 
 Autonomous routines are loaded from `src/main/deploy/pathplanner/autos` through PathPlanner's `AutoBuilder` chooser. The tank drivetrain follows PathPlanner paths with its integrated NEO encoders and calculated differential-drive heading. Available named commands are `DeployIntake`, `RaiseIntakeToFeed`, `StowIntake`, `SpinIntake`, `StopIntake`, `SpinUpShooter`, `AutoSpinUp`, `StopShooter`, `FeedIndexer`, `FeedRollers`, `StopIndexer`, `IdleRollers`, `Agitate`, `Shoot`, `Shoot75Percent`, `ShootFullSpeed`, and `StopAll`; enter these exact names in PathPlanner named-command blocks. Driving and turning belong in PathPlanner path blocks. **Back Up and Shoot** resets odometry, follows **Back up and Shoot**, then runs `Shoot75Percent`. **Left trench shoot** and **Right trench shoot** start at 0 degrees with the intake facing the field, follow their matching mirrored paths, then run `ShootFullSpeed`.
 
@@ -50,7 +41,7 @@ Autonomous routines are loaded from `src/main/deploy/pathplanner/autos` through 
 
 Path following uses `/TunableNumbers/Drive/Auto/{kS,kV,kA,kP}`. The initial values are model estimates and must be checked with the robot safely raised before running on the field. PathPlanner robot mass, moment of inertia, footprint, and maximum speed are also preliminary; the known 3-inch wheel diameter, 4:1 reduction, and 9.414-inch track width are configured.
 
-SPARK MAX wiring: drive CAN 1/2, indexer 3, pivot 5, intake 6, shooter 7. CAN 4 is unused. PhotonVision hardware and the `HubVisionIO` adapter still require integration before the vision shooter can run.
+SPARK MAX wiring: drive CAN 1/2, indexer 3, pivot 5, intake 6, shooter 7. CAN 4 is unused.
 
 Gear ratios in `MechanismConstants` use motor rotations per mechanism rotation: shooter 26:22, pivot 171:22. Drive reduction is 4:1 in `TankDriveConstants`. Separate intake/indexer reductions remain unmeasured; their telemetry uses motor rotations/RPM.
 

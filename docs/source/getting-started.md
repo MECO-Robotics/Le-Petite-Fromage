@@ -4,6 +4,4 @@ Open the `Le-Petite-Fromage` repository root (the folder containing `build.gradl
 
 The Xbox controller on USB 0 uses left Y to drive and right X to turn. Follow the README exercise to add mechanism bindings and select manual drive output. Start with the intake physically home at +90 degrees. CAN 1/2 drive, 3 indexer, 5 pivot, 6 intake, 7 shooter.
 
-The vision shooter remains stopped until a PhotonVision `HubVisionIO` adapter is installed and three increasing distance/RPS calibration points are entered under `/TunableNumbers/Vision/DistanceShooter`. It does not command the drivetrain, hood, intake, or indexer. At each test position, disable Pete and use `CaptureCloseDistance`, `CaptureMiddleDistance`, or `CaptureFarDistance` to copy the visible hub-tag distance into the table; only the successful RPS must be entered manually. Set `SaveCalibration` to `true` and confirm the logged save status reads `SAVED` to retain all six values through restart or redeploy.
-
 Run `./gradlew.bat build`, `./gradlew.bat simulateJava`, or `./gradlew.bat deploy`. On Linux/macOS use `./gradlew`.

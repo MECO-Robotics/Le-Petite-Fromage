@@ -137,15 +137,6 @@ public final class TankDrive extends SubsystemBase {
     setVoltage(speeds.left * manualVolts, speeds.right * manualVolts);
   }
 
-  /**
-   * Normalized forward and counterclockwise turn, matching the original vision adapter convention.
-   */
-  public void arcadeDrive(double forward, double turn) {
-    var speeds = DifferentialDrive.arcadeDriveIK(sanitize(forward), sanitize(turn), false);
-    setVoltage(
-        speeds.left * TankDriveConstants.MAX_VOLTS, speeds.right * TankDriveConstants.MAX_VOLTS);
-  }
-
   public void setVoltage(double left, double right) {
     if (DriverStation.isDisabled() || !Double.isFinite(left) || !Double.isFinite(right)) {
       stop();
